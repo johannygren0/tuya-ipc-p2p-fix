@@ -14,11 +14,9 @@ Custom Home Assistant integration for Tuya-based IP cameras. Existing entries ca
 
 ## QR login test build
 
-The QR/cloud-stream implementation is currently on the `feature/tuya-qr-cloud-stream` branch as version `2.1.0-beta.1`. To test that build, install that branch rather than the default `main` branch:
+The QR/cloud-stream implementation is on the default `main` branch as version `2.1.1-beta.1`. Install or update the repository through HACS using the default branch. The current development build tries Tuya HLS first, then FLV and RTMP; it deliberately avoids the known-incompatible EU RTSP echo_show proxy.
 
-[Download the QR test branch as ZIP](https://github.com/johannygren0/tuya-ipc-p2p-fix/archive/refs/heads/feature/tuya-qr-cloud-stream.zip)
-
-If HACS does not offer the feature branch in its version selector, install the ZIP manually: extract it, copy the folder `custom_components/malmberg_tuya_ipc_p2p` into Home Assistant's `/config/custom_components/` directory (replace the existing folder after making a backup), then restart Home Assistant.
+If HACS does not offer the latest commit, install the ZIP manually: download the [main branch ZIP](https://github.com/johannygren0/tuya-ipc-p2p-fix/archive/refs/heads/main.zip), extract it, copy `custom_components/malmberg_tuya_ipc_p2p` into Home Assistant's `/config/custom_components/` directory (back up the existing folder first), then restart Home Assistant.
 
 After installing and restarting:
 
@@ -28,7 +26,7 @@ After installing and restarting:
 4. Home Assistant discovers supported camera devices and creates camera entities.
 5. Open the camera entity and test the live stream.
 
-The integration requests a fresh RTSP stream URL when a stream starts and tries HLS if RTSP allocation is rejected.
+The integration requests a fresh stream URL when a stream starts. It tries HLS, FLV, then RTMP. The stream allocation diagnostic logs protocol and host only; it does not log credentials or the full URL.
 
 ## Notes and current test status
 
