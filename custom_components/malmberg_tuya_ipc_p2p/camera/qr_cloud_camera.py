@@ -1,4 +1,4 @@
-"""Camera entity backed by Tuya's cloud-allocated RTSP stream."""
+"""Camera entity backed by Tuya's cloud-allocated live stream."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from ..const import DOMAIN, LOGGER
 
 
 class TuyaQrCloudCamera(Camera):
-    """Tuya IPC camera using a short-lived cloud RTSP URL."""
+    """Tuya IPC camera using a short-lived cloud stream URL."""
 
     _attr_has_entity_name = True
     _attr_name = None
@@ -39,16 +39,36 @@ class TuyaQrCloudCamera(Camera):
         return True
 
     async def stream_source(self) -> str | None:
-        """Allocate a fresh RTSP URL; Tuya stream URLs are time-limited."""
+        """Allocate a fresh stream URL; prefer HLS for Tuya cloud proxy cameras.
+
+        Some Tuya EU echo_show RTSP proxy URLs are allocated successfully but
+        cannot be demuxed by FFmpeg (Invalid data found when processing input).
+        HLS is therefore tried first. RTSP remains a fallback when HLS
+        allocation itself is rejected by Tuya.
+        """
+        device_id = self._camera["device_id"]
         try:
             return await self.hass.async_add_executor_job(
-                self._client.allocate_stream, self._camera["device_id"], "rtsp"
+                self._client.allocate_stream, device_id, "hls"
+            )
+        except Exception as err:
+            LOGGER.warning(
+                "Tuya HLS stream allocation failed for %s (%s); trying RTSP",
+                device_id,
+                err,
+            )
+        try:
+            return await self.hass.async_add_executor_job(
+                self._client.allocate_stream, device_id, "rtsp"
             )
         except Exception:
-            LOGGER.debug(
-                "RTSP allocation failed for %s; trying HLS",
-                self._camera["device_id"],
-            )
-            return await self.hass.async_add_executor_job(
-                self._client.allocate_stream, self._camera["device_id"], "hls"
-            )
+            LOGGER.exception("Tuya RTSP stream allocation also failed for %s", device_id)
+            return None
+
+    async def async_camera_image(
+        self,
+        width: int | None = None,
+        height: int | None = None,
+    ) -> bytes | None:
+        """No still-image endpoint is provided by this cloud stream API."""
+        return None
