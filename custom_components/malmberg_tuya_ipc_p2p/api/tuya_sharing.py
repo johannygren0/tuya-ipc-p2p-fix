@@ -42,12 +42,10 @@ class TuyaQrLogin:
 
     def __init__(self) -> None:
         self._login = LoginControl()
-        self.last_response: dict[str, Any] | None = None
 
     def request_qr(self, user_code: str) -> str:
         """Request a QR token and return the Tuya app deep link."""
         response = self._login.qr_code(TUYA_CLIENT_ID, TUYA_SCHEMA, user_code)
-        self.last_response = dict(response)
         if not response.get("success"):
             raise TuyaSharingError(
                 response.get("msg", "Tuya rejected the QR request"),
@@ -67,10 +65,9 @@ class TuyaQrLogin:
         success, response = self._login.login_result(
             qr_token, TUYA_CLIENT_ID, user_code
         )
-        self.last_response = dict(response)
         if not success:
             return None
-        required = ("t", "uid", "access_token", "refresh_token", "expire_time", "terminal_id", "endpoint")
+        required = ("uid", "access_token", "refresh_token", "expire_time", "terminal_id", "endpoint")
         missing = [key for key in required if not response.get(key)]
         if missing:
             raise TuyaSharingError(
