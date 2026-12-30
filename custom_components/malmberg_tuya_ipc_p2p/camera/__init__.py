@@ -1,5 +1,7 @@
 """Camera platform for tuya_ipc_p2p."""
 
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from .live_camera import TuyaIpcP2pCamera
