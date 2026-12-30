@@ -99,3 +99,32 @@ def test_cloud_device_discovery_and_stream_allocation() -> None:
     ]
     assert url == "rtsp://example.invalid/live"
     manager.get_device_stream_allocate.assert_called_once_with("camera-1", "rtsp")
+
+
+
+def test_hls_allocation_rejects_rtsp_proxy_url() -> None:
+    """An RTSP proxy URL must not be mistaken for an HLS playlist."""
+    manager = Mock()
+    manager.get_device_stream_allocate.return_value = (
+        "rtsps://aws-tractor2.tuyaeu.com:443/v1/proxy/echo_show/example"
+    )
+
+    with patch.object(ADAPTER, "Manager", return_value=manager):
+        client = ADAPTER.TuyaCloudStreamClient(
+            "user-code",
+            {
+                "terminal_id": "terminal",
+                "endpoint": "https://example.invalid",
+                "uid": "user-1",
+                "t": 123,
+                "expire_time": 3600,
+                "access_token": "access",
+                "refresh_token": "refresh",
+            },
+        )
+        try:
+            client.allocate_stream("camera-1", "hls")
+        except ADAPTER.TuyaSharingError as err:
+            assert "non-HLS URL" in str(err)
+        else:
+            raise AssertionError("RTSP URL was incorrectly accepted as HLS")
