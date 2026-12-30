@@ -13,20 +13,8 @@
         "description": "Confirm to request a fresh QR code. Approve Home Assistant in the Tuya app."
       },
       "reconfigure": {
-        "title": "Tuya account",
-        "description": "Update the account and refresh the list of cameras it exposes.",
-        "data": {
-          "email": "Email",
-          "password": "Password",
-          "country_code": "Country code",
-          "region": "Region"
-        },
-        "data_description": {
-          "email": "The email you use to sign in to the Tuya or Smart Life app.",
-          "password": "The password of that account.",
-          "country_code": "The calling code of the account's country, without a plus sign — 1 for the US, 55 for Brazil.",
-          "region": "The Tuya data centre the account lives in."
-        }
+        "title": "Refresh Tuya cameras",
+        "description": "Confirm to reconnect your Tuya account and refresh the discovered camera list."
       },
       "scan": {
         "title": "Approve in Tuya app",
