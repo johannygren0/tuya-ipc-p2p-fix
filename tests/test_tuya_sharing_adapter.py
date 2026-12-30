@@ -218,6 +218,9 @@ def test_hls_signed_playlist_url_is_accepted() -> None:
 
 def test_stream_diagnostic_does_not_log_credentials_or_query(caplog) -> None:
     """Stream diagnostics expose host/protocol but not URL secrets."""
+    import logging
+
+    caplog.set_level(logging.DEBUG, logger=ADAPTER.LOGGER.name)
     manager = Mock()
     manager.get_device_stream_allocate.return_value = (
         "https://user:password@example.invalid/live/index.flv?token=secret"
