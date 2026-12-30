@@ -124,19 +124,17 @@ class TuyaCloudStreamClient:
         ]
 
     def allocate_stream(self, device_id: str, protocol: str = "rtsp") -> str:
-        """Ask Tuya for a time-limited RTSP or HLS live-stream URL."""
-        if protocol not in {"rtsp", "hls"}:
-            raise ValueError("Supported stream protocols are rtsp and hls")
+        """Ask Tuya for a time-limited live-stream URL."""
+        if protocol not in {"rtsp", "hls", "flv", "rtmp"}:
+            raise ValueError("Supported stream protocols are rtsp, hls, flv, and rtmp")
         url = self._manager.get_device_stream_allocate(device_id, protocol)
         if not url:
             raise TuyaSharingError(
                 f"Tuya did not allocate a {protocol.upper()} stream for device {device_id}"
             )
-        # Tuya's HLS allocation must return an HTTP(S) playlist. In some EU
-        # accounts the IPC proxy has returned an RTSP echo_show URL even when
-        # HLS was requested; passing that URL to FFmpeg only produces
-        # "Invalid data found when processing input". Reject protocol
-        # mismatches here so the camera entity can log and try its fallback.
+        # Validate the returned URL before passing it to FFmpeg. Some EU
+        # accounts return an RTSP echo_show proxy even for HLS requests; that
+        # URL fails in FFmpeg with "Invalid data found when processing input".
         normalized = str(url).lower()
         if protocol == "hls" and (
             not normalized.startswith(("http://", "https://"))
@@ -148,6 +146,14 @@ class TuyaCloudStreamClient:
         if protocol == "rtsp" and not normalized.startswith(("rtsp://", "rtsps://")):
             raise TuyaSharingError(
                 f"Tuya returned a non-RTSP URL for an RTSP request on device {device_id}"
+            )
+        if protocol == "flv" and not normalized.startswith(("http://", "https://")):
+            raise TuyaSharingError(
+                f"Tuya returned a non-HTTP URL for an FLV request on device {device_id}"
+            )
+        if protocol == "rtmp" and not normalized.startswith(("rtmp://", "rtmps://")):
+            raise TuyaSharingError(
+                f"Tuya returned a non-RTMP URL for an RTMP request on device {device_id}"
             )
         return str(url)
 
