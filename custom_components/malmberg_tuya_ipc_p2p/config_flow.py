@@ -100,6 +100,7 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
                     }), errors={"base": "qr_not_approved"},
                 )
 
+            await self.hass.async_add_executor_job(self._qr_login.close)
             client = await self.hass.async_add_executor_job(
                 TuyaCloudStreamClient, self._user_code, token_info
             )
