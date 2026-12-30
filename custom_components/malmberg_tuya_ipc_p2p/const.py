@@ -6,7 +6,7 @@ from typing import Final
 
 LOGGER: Logger = getLogger(__package__)
 
-DOMAIN = "tuya_ipc_p2p"
+DOMAIN = "malmberg_tuya_ipc_p2p"
 ATTRIBUTION = "Data provided by the Tuya cloud"
 
 CONF_KEEP_CONNECTED: Final = "keep_connected"
