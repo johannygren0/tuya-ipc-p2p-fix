@@ -132,7 +132,24 @@ class TuyaCloudStreamClient:
             raise TuyaSharingError(
                 f"Tuya did not allocate a {protocol.upper()} stream for device {device_id}"
             )
-        return url
+        # Tuya's HLS allocation must return an HTTP(S) playlist. In some EU
+        # accounts the IPC proxy has returned an RTSP echo_show URL even when
+        # HLS was requested; passing that URL to FFmpeg only produces
+        # "Invalid data found when processing input". Reject protocol
+        # mismatches here so the camera entity can log and try its fallback.
+        normalized = str(url).lower()
+        if protocol == "hls" and (
+            not normalized.startswith(("http://", "https://"))
+            or not normalized.split("?", 1)[0].endswith(".m3u8")
+        ):
+            raise TuyaSharingError(
+                f"Tuya returned a non-HLS URL for an HLS request on device {device_id}"
+            )
+        if protocol == "rtsp" and not normalized.startswith(("rtsp://", "rtsps://")):
+            raise TuyaSharingError(
+                f"Tuya returned a non-RTSP URL for an RTSP request on device {device_id}"
+            )
+        return str(url)
 
     def close(self) -> None:
         """Close the SDK's HTTP session."""
