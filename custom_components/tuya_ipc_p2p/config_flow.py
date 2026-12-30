@@ -142,7 +142,15 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
             if discover:
                 self._cameras = await client.async_discover_cameras()
         except TuyaIpcP2pApiClientAuthenticationError as exception:
-            LOGGER.debug("Credentials rejected: %s", exception)
+            # The SDK wraps refusals from both the token and password-login
+            # endpoints in the same exception. Keep the gateway's API name and
+            # refusal reason in the HA log so a region/token failure is not
+            # mistaken for a confirmed bad password. Never log credentials.
+            LOGGER.warning(
+                "Tuya authentication was refused by region %s: %s",
+                user_input["region"],
+                exception,
+            )
             return {"base": "auth"}
         except TuyaIpcP2pApiClientCommunicationError as exception:
             LOGGER.debug("Tuya cloud unreachable: %s", exception)
