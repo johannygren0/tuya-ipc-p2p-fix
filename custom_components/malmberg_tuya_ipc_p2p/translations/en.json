@@ -9,20 +9,8 @@
         }
       },
       "reauth_confirm": {
-        "title": "Sign in again",
-        "description": "The Tuya cloud rejected the stored credentials. The cameras already configured are kept.",
-        "data": {
-          "email": "Email",
-          "password": "Password",
-          "country_code": "Country code",
-          "region": "Region"
-        },
-        "data_description": {
-          "email": "The email you use to sign in to the Tuya or Smart Life app.",
-          "password": "The password of that account.",
-          "country_code": "The calling code of the account's country, without a plus sign — 1 for the US, 55 for Brazil.",
-          "region": "The Tuya data centre the account lives in."
-        }
+        "title": "Reconnect Tuya",
+        "description": "Confirm to request a fresh QR code. Approve Home Assistant in the Tuya app."
       },
       "reconfigure": {
         "title": "Tuya account",
