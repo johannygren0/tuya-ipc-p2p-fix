@@ -92,7 +92,10 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
             )
         })
         if user_input is None:
-            return self.async_show_form(step_id="scan", data_schema=qr_schema)
+            return self.async_show_form(
+                step_id="scan", data_schema=qr_schema,
+                description_placeholders={"code": "", "msg": ""},
+            )
 
         try:
             token_info = await self.hass.async_add_executor_job(
