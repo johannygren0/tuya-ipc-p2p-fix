@@ -157,30 +157,6 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
         """Return the options flow handler."""
         return TuyaIpcP2pOptionsFlow()
 
-    # Home Assistant declares ``dict[str, Any] | None`` for the input of the
-    # steps; the narrower type is what the form schema guarantees.
-    async def async_step_user(  # type: ignore[override]
-        self,
-        user_input: TuyaIpcP2pCredentials | None = None,
-    ) -> ConfigFlowResult:
-        """Collect the account, then discover the cameras it can stream."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            user_input = {**user_input, "country_code": "46", "region": "eu"}
-            errors = await self._async_validate(user_input, discover=True)
-            if not errors:
-                await self.async_set_unique_id(slugify(user_input["email"]))
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title=user_input["email"],
-                    data={**user_input, "cameras": self._cameras},
-                )
-        return self.async_show_form(
-            step_id="user",
-            data_schema=build_credentials_schema(user_input),
-            errors=errors,
-        )
-
     async def async_step_reauth(
         self,
         entry_data: Mapping[str, str],  # noqa: ARG002 -- part of the signature Home Assistant calls
