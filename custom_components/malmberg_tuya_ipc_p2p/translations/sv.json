@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Logga in med Tuya QR",
-        "description": "Ange User Code från Tuya-appen (Jag/Me → Inställningar → Konto och säkerhet → User Code). Home Assistant visar sedan en QR-kod som du godkänner i appen. Tuya-svar: {code} — {msg}",
+        "description": "Ange User Code från Tuya-appen (Jag/Me → Inställningar → Konto och säkerhet → User Code). Home Assistant visar sedan en QR-kod som du godkänner i appen.",
         "data": {
           "user_code": "Tuya User Code"
         }
@@ -18,7 +18,7 @@
       },
       "scan": {
         "title": "Godkänn i Tuya-appen",
-        "description": "Öppna Tuya-appen och skanna QR-koden för att ge Home Assistant åtkomst till kontot. Tuya-svar: {code} — {msg}",
+        "description": "Öppna Tuya-appen och skanna QR-koden för att ge Home Assistant åtkomst till kontot.",
         "data": {}
       }
     },
@@ -33,7 +33,7 @@
       "login_rejected": "Tuya avvisade inloggningsförsöket, men svaret anger inte säkert att lösenordet är fel. Kontrollera kontotyp och appkoppling.",
       "qr_request_failed": "Tuya kunde inte skapa en QR-inloggning.",
       "qr_not_approved": "QR-inloggningen är inte godkänd ännu. Skanna den nya QR-koden.",
-      "qr_login_failed": "Tuya QR-inloggning misslyckades."
+      "qr_login_failed": "Tuya QR-inloggning misslyckades. Försök igen."
     },
     "abort": {
       "already_configured": "Kontot är redan tillagt.",
