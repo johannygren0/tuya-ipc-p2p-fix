@@ -48,7 +48,6 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None) -> ConfigFlowResult:
         """Start with Tuya's official QR authorization flow."""
         errors: dict[str, str] = {}
-        placeholders: dict[str, str] = {}
         if user_input is not None:
             self._user_code = user_input["user_code"].strip()
             try:
@@ -56,17 +55,8 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
                     self._qr_login.request_qr, self._user_code
                 )
                 return await self.async_step_scan()
-            except TuyaSharingError as exception:
-                LOGGER.warning(
-                    "Tuya QR request was rejected (code=%s): %s",
-                    exception.code or "unknown",
-                    str(exception)[:240],
-                )
+            except TuyaSharingError:
                 errors["base"] = "qr_request_failed"
-                placeholders = {
-                    "code": str(exception.code or "unknown")[:80],
-                    "msg": str(exception)[:240],
-                }
             except Exception:
                 LOGGER.exception("Could not request a Tuya QR login")
                 errors["base"] = "connection"
@@ -77,7 +67,6 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
                 vol.Required("user_code"): str,
             }),
             errors=errors,
-            description_placeholders=placeholders,
         )
 
     async def async_step_scan(self, user_input=None) -> ConfigFlowResult:
@@ -92,17 +81,13 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
             )
         })
         if user_input is None:
-            return self.async_show_form(
-                step_id="scan", data_schema=qr_schema,
-                description_placeholders={"code": "", "msg": ""},
-            )
+            return self.async_show_form(step_id="scan", data_schema=qr_schema)
 
         try:
             token_info = await self.hass.async_add_executor_job(
                 self._qr_login.check_login, self._qr_token, self._user_code
             )
             if token_info is None:
-                response = self._qr_login.last_response or {}
                 self._qr_token = await self.hass.async_add_executor_job(
                     self._qr_login.request_qr, self._user_code
                 )
@@ -115,12 +100,7 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
                                 error_correction_level=selector.QrErrorCorrectionLevel.QUARTILE,
                             )
                         )
-                    }),
-                    errors={"base": "qr_not_approved"},
-                    description_placeholders={
-                        "code": str(response.get("code", "unknown"))[:80],
-                        "msg": str(response.get("msg", "No message returned"))[:240],
-                    },
+                    }), errors={"base": "qr_not_approved"},
                 )
 
             await self.hass.async_add_executor_job(self._qr_login.close)
@@ -164,19 +144,10 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
             await self.async_set_unique_id(str(token_info["uid"]))
             self._abort_if_unique_id_configured()
             return self.async_create_entry(title="Tuya QR", data=entry_data)
-        except TuyaSharingError as exception:
-            LOGGER.warning(
-                "Tuya QR operation failed (code=%s): %s",
-                exception.code or "unknown",
-                str(exception)[:240],
-            )
+        except TuyaSharingError:
             return self.async_show_form(
                 step_id="scan", data_schema=qr_schema,
                 errors={"base": "qr_login_failed"},
-                description_placeholders={
-                    "code": str(exception.code or "unknown")[:80],
-                    "msg": str(exception)[:240],
-                },
             )
         except Exception:
             LOGGER.exception("Tuya QR login or camera discovery failed")
