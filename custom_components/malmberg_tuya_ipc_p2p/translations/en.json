@@ -54,7 +54,11 @@
       "auth": "The email, password, country code or region is wrong.",
       "connection": "Could not reach the Tuya cloud.",
       "no_cameras": "No device on this account answers the IPC config API, so there is nothing to stream.",
-      "unknown": "Unexpected error."
+      "unknown": "Unexpected error.",
+      "invalid_password": "Tuya rejected the password. Check the password in the Tuya app.",
+      "account_not_found": "Tuya could not find an account with that email address and country code.",
+      "account_lookup_rejected": "Tuya rejected the account lookup before checking the password. Check the account country and app linkage.",
+      "login_rejected": "Tuya rejected the login request, but the response does not prove the password is wrong. Check the account type and app linkage."
     },
     "abort": {
       "already_configured": "This account is already configured.",
