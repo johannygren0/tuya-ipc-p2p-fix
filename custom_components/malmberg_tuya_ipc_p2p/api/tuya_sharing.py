@@ -7,9 +7,12 @@ Home Assistant's executor so requests never block the event loop.
 from __future__ import annotations
 
 from collections.abc import Callable
+import logging
 from typing import Any
 
 from tuya_sharing import LoginControl, Manager, SharingTokenListener
+
+LOGGER = logging.getLogger(__name__)
 
 TUYA_CLIENT_ID = "HA_3y9q4ak7g4ephrvke"
 TUYA_SCHEMA = "haauthorize"
