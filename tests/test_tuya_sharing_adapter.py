@@ -145,3 +145,91 @@ def test_hls_allocation_rejects_rtsp_proxy_url() -> None:
             raise AssertionError("RTSP URL was incorrectly accepted as HLS")
         finally:
             client.close()
+
+
+
+def _make_client(manager: Mock):
+    """Build a client with a mocked Tuya manager."""
+    with patch.object(ADAPTER, "Manager", return_value=manager):
+        return ADAPTER.TuyaCloudStreamClient(
+            "user-code",
+            {
+                "terminal_id": "terminal",
+                "endpoint": "https://example.invalid",
+                "uid": "user-1",
+                "t": 123,
+                "expire_time": 3600,
+                "access_token": "access",
+                "refresh_token": "refresh",
+            },
+        )
+
+
+def test_rejects_unsupported_protocol_before_calling_sdk() -> None:
+    """Invalid protocol names must never reach the Tuya SDK."""
+    manager = Mock()
+    client = _make_client(manager)
+    try:
+        try:
+            client.allocate_stream("camera-1", "mjpeg")
+        except ValueError as err:
+            assert "Supported stream protocols" in str(err)
+        else:
+            raise AssertionError("Unsupported protocol was accepted")
+        manager.get_device_stream_allocate.assert_not_called()
+    finally:
+        client.close()
+
+
+def test_rejects_invalid_flv_and_rtmp_urls() -> None:
+    """FLV and RTMP allocations must return their expected URL schemes."""
+    manager = Mock()
+    manager.get_device_stream_allocate.side_effect = [
+        "rtsp://example.invalid/live",
+        "https://example.invalid/live",
+    ]
+    client = _make_client(manager)
+    try:
+        for protocol in ("flv", "rtmp"):
+            try:
+                client.allocate_stream("camera-1", protocol)
+            except ADAPTER.TuyaSharingError:
+                pass
+            else:
+                raise AssertionError(f"Invalid {protocol} URL was accepted")
+    finally:
+        client.close()
+
+
+def test_hls_signed_playlist_url_is_accepted() -> None:
+    """A signed HLS playlist remains valid when it has a query string."""
+    manager = Mock()
+    manager.get_device_stream_allocate.return_value = (
+        "https://example.invalid/live/index.m3u8?token=secret"
+    )
+    client = _make_client(manager)
+    try:
+        assert client.allocate_stream("camera-1", "hls").endswith(
+            "index.m3u8?token=secret"
+        )
+    finally:
+        client.close()
+
+
+def test_stream_diagnostic_does_not_log_credentials_or_query(caplog) -> None:
+    """Stream diagnostics expose host/protocol but not URL secrets."""
+    manager = Mock()
+    manager.get_device_stream_allocate.return_value = (
+        "https://user:password@example.invalid/live/index.flv?token=secret"
+    )
+    client = _make_client(manager)
+    try:
+        client.allocate_stream("camera-1", "flv")
+    finally:
+        client.close()
+
+    logs = " ".join(record.getMessage() for record in caplog.records)
+    assert "example.invalid" in logs
+    assert "password" not in logs
+    assert "secret" not in logs
+    assert "user:" not in logs
