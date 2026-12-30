@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 MODULE_PATH = (
     Path(__file__).parents[1]
@@ -236,3 +236,65 @@ def test_stream_diagnostic_does_not_log_credentials_or_query(caplog) -> None:
     assert "password" not in logs
     assert "secret" not in logs
     assert "user:" not in logs
+
+
+def test_compatible_stream_prefers_hls_and_never_uses_rtsp() -> None:
+    """HLS is selected first because this camera's EU RTSPS proxy is broken."""
+    manager = Mock()
+    manager.get_device_stream_allocate.side_effect = [
+        "https://example.invalid/hls/camera.m3u8?sign=secret",
+    ]
+    client = _make_client(manager)
+    try:
+        url = client.allocate_compatible_stream("camera-1")
+    finally:
+        client.close()
+
+    assert url.startswith("https://example.invalid/hls/")
+    manager.get_device_stream_allocate.assert_called_once_with("camera-1", "hls")
+
+
+def test_compatible_stream_falls_back_when_hls_returns_echo_show_proxy() -> None:
+    """An RTSPS echo_show URL returned for HLS is rejected before FLV fallback."""
+    manager = Mock()
+    manager.get_device_stream_allocate.side_effect = [
+        "rtsps://aws-tractor2.tuyaeu.com:443/v1/proxy/echo_show/example",
+        "https://example.invalid/live/camera.flv",
+    ]
+    client = _make_client(manager)
+    try:
+        url = client.allocate_compatible_stream("camera-1")
+    finally:
+        client.close()
+
+    assert url == "https://example.invalid/live/camera.flv"
+    assert manager.get_device_stream_allocate.call_args_list == [
+        call("camera-1", "hls"),
+        call("camera-1", "flv"),
+    ]
+
+
+def test_compatible_stream_fails_without_trying_rtsp() -> None:
+    """If HLS/FLV/RTMP fail, do not retry the known-broken RTSP proxy."""
+    manager = Mock()
+    manager.get_device_stream_allocate.side_effect = [
+        "rtsps://aws-tractor2.tuyaeu.com:443/v1/proxy/echo_show/hls",
+        "rtsps://aws-tractor2.tuyaeu.com:443/v1/proxy/echo_show/flv",
+        "https://example.invalid/not-rtmp",
+    ]
+    client = _make_client(manager)
+    try:
+        try:
+            client.allocate_compatible_stream("camera-1")
+        except ADAPTER.TuyaSharingError as err:
+            assert "No compatible Tuya stream" in str(err)
+        else:
+            raise AssertionError("An incompatible stream was accepted")
+    finally:
+        client.close()
+
+    assert manager.get_device_stream_allocate.call_args_list == [
+        call("camera-1", "hls"),
+        call("camera-1", "flv"),
+        call("camera-1", "rtmp"),
+    ]

@@ -16,6 +16,7 @@ LOGGER = logging.getLogger(__name__)
 
 TUYA_CLIENT_ID = "HA_3y9q4ak7g4ephrvke"
 TUYA_SCHEMA = "haauthorize"
+STREAM_PROTOCOL_PREFERENCE = ("hls", "flv", "rtmp")
 
 
 class TuyaTokenListener(SharingTokenListener):
@@ -173,6 +174,30 @@ class TuyaCloudStreamClient:
                 f"Tuya returned a non-RTMP URL for an RTMP request on device {device_id}"
             )
         return str(url)
+
+    def allocate_compatible_stream(self, device_id: str) -> str:
+        """Allocate the first stream format that is actually compatible.
+
+        Tuya cameras vary: some only expose HLS even though RTSP allocation
+        succeeds. In particular, EU echo_show RTSPS proxy URLs are known to
+        fail in FFmpeg. Never fall back to RTSP for this cloud-camera path.
+        """
+        failures: list[str] = []
+        for protocol in STREAM_PROTOCOL_PREFERENCE:
+            try:
+                return self.allocate_stream(device_id, protocol)
+            except Exception as err:
+                failures.append(f"{protocol.upper()}: {type(err).__name__}")
+                LOGGER.warning(
+                    "Tuya %s stream allocation failed for %s: %s",
+                    protocol.upper(),
+                    device_id,
+                    str(err)[:240],
+                )
+        raise TuyaSharingError(
+            f"No compatible Tuya stream for device {device_id} "
+            f"(tried {', '.join(failures)})"
+        )
 
     def close(self) -> None:
         """Close the SDK's HTTP session."""
