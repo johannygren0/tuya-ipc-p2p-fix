@@ -7,7 +7,7 @@ from typing import Any
 from homeassistant.components.camera import Camera, CameraEntityFeature
 from homeassistant.helpers.device_registry import DeviceInfo
 
-from ..api.tuya_sharing import TuyaCloudStreamClient, TuyaSharingError
+from ..api.tuya_sharing import TuyaCloudStreamClient
 from ..const import DOMAIN, LOGGER
 
 
@@ -44,7 +44,7 @@ class TuyaQrCloudCamera(Camera):
             return await self.hass.async_add_executor_job(
                 self._client.allocate_stream, self._camera["device_id"], "rtsp"
             )
-        except TuyaSharingError:
+        except Exception:
             LOGGER.debug(
                 "RTSP allocation failed for %s; trying HLS",
                 self._camera["device_id"],
