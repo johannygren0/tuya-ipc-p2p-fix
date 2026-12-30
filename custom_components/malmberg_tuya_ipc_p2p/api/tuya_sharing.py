@@ -132,6 +132,20 @@ class TuyaCloudStreamClient:
             raise TuyaSharingError(
                 f"Tuya did not allocate a {protocol.upper()} stream for device {device_id}"
             )
+        # Log only the protocol and host, never credentials, query strings,
+        # or the device-specific proxy path. This makes real-device diagnostics
+        # useful without leaking stream access tokens.
+        from urllib.parse import urlsplit
+
+        parsed = urlsplit(str(url))
+        LOGGER.debug(
+            "Tuya allocated %s stream for %s: scheme=%s host=%s path_suffix=%s",
+            protocol.upper(),
+            device_id,
+            parsed.scheme,
+            parsed.hostname or "unknown",
+            parsed.path.rsplit("/", 1)[-1][:32] or "(none)",
+        )
         # Validate the returned URL before passing it to FFmpeg. Some EU
         # accounts return an RTSP echo_show proxy even for HLS requests; that
         # URL fails in FFmpeg with "Invalid data found when processing input".
