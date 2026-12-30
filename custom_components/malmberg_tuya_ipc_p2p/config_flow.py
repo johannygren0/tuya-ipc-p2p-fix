@@ -99,6 +99,7 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
                 self._qr_login.check_login, self._qr_token, self._user_code
             )
             if token_info is None:
+                response = self._qr_login.last_response or {}
                 self._qr_token = await self.hass.async_add_executor_job(
                     self._qr_login.request_qr, self._user_code
                 )
