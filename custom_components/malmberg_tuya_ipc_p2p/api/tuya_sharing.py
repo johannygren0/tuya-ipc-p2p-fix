@@ -1,0 +1,141 @@
+"""Tuya QR-sharing client used by the experimental cloud-stream path.
+
+All methods on this class are synchronous. Call them through
+Home Assistant's executor so requests never block the event loop.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from tuya_sharing import LoginControl, Manager, SharingTokenListener
+
+TUYA_CLIENT_ID = "HA_3y9q4ak7g4ephrvke"
+TUYA_SCHEMA = "haauthorize"
+
+
+class TuyaTokenListener(SharingTokenListener):
+    """Keep refreshed tokens available for persistence by the integration."""
+
+    def __init__(
+        self,
+        token_info: dict[str, Any],
+        on_update: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
+        self.token_info = token_info
+        self._on_update = on_update
+
+    def update_token(self, token_info: dict[str, Any]) -> None:
+        """Replace and persist the token payload after a refresh."""
+        self.token_info.update(token_info)
+        if self._on_update is not None:
+            self._on_update(dict(self.token_info))
+
+
+class TuyaQrLogin:
+    """Small wrapper around Tuya's official QR-sharing login API."""
+
+    def __init__(self) -> None:
+        self._login = LoginControl()
+
+    def request_qr(self, user_code: str) -> str:
+        """Request a QR token and return the Tuya app deep link."""
+        response = self._login.qr_code(TUYA_CLIENT_ID, TUYA_SCHEMA, user_code)
+        if not response.get("success"):
+            raise TuyaSharingError(
+                response.get("msg", "Tuya rejected the QR request"),
+                response.get("code"),
+            )
+        qr_token = response.get("result", {}).get("qrcode")
+        if not qr_token:
+            raise TuyaSharingError("Tuya did not return a QR token")
+        return str(qr_token)
+
+    def close(self) -> None:
+        """Close the QR login HTTP session."""
+        self._login.session.close()
+
+    def check_login(self, qr_token: str, user_code: str) -> dict[str, Any] | None:
+        """Return the authenticated session after the app approves the QR code."""
+        success, response = self._login.login_result(
+            qr_token, TUYA_CLIENT_ID, user_code
+        )
+        if not success:
+            return None
+        required = ("uid", "access_token", "refresh_token", "expire_time", "terminal_id", "endpoint")
+        missing = [key for key in required if not response.get(key)]
+        if missing:
+            raise TuyaSharingError(
+                "Tuya login response is missing: " + ", ".join(missing)
+            )
+        return {
+            "t": response["t"],
+            "uid": response["uid"],
+            "expire_time": response["expire_time"],
+            "access_token": response["access_token"],
+            "refresh_token": response["refresh_token"],
+            "terminal_id": response["terminal_id"],
+            "endpoint": response["endpoint"],
+        }
+
+
+class TuyaSharingError(Exception):
+    """A QR-sharing API error with an optional Tuya error code."""
+
+    def __init__(self, message: str, code: str | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+class TuyaCloudStreamClient:
+    """Authenticated Tuya-sharing session for device discovery and stream URLs."""
+
+    def __init__(
+        self,
+        user_code: str,
+        token_info: dict[str, Any],
+        token_updated: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
+        self.token_info = token_info
+        self._token_listener = TuyaTokenListener(self.token_info, token_updated)
+        self._manager = Manager(
+            TUYA_CLIENT_ID,
+            user_code,
+            token_info["terminal_id"],
+            token_info["endpoint"],
+            token_info,
+            self._token_listener,
+        )
+
+    def discover_devices(self) -> list[dict[str, Any]]:
+        """Fetch the account's devices, including their local keys and categories."""
+        self._manager.update_device_cache()
+        return [
+            {
+                "device_id": device.id,
+                "name": device.name,
+                "category": device.category,
+                "online": device.online,
+                "local_key": device.local_key,
+                "product_name": device.product_name,
+            }
+            for device in self._manager.device_map.values()
+        ]
+
+    def allocate_stream(self, device_id: str, protocol: str = "rtsp") -> str:
+        """Ask Tuya for a time-limited RTSP or HLS live-stream URL."""
+        if protocol not in {"rtsp", "hls"}:
+            raise ValueError("Supported stream protocols are rtsp and hls")
+        url = self._manager.get_device_stream_allocate(device_id, protocol)
+        if not url:
+            raise TuyaSharingError(
+                f"Tuya did not allocate a {protocol.upper()} stream for device {device_id}"
+            )
+        return url
+
+    def close(self) -> None:
+        """Close the SDK's HTTP session."""
+        session = getattr(self._manager.customer_api, "session", None)
+        if session is not None:
+            session.close()

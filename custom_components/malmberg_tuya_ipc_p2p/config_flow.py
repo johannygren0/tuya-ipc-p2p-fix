@@ -1,12 +1,17 @@
 """Config flow for tuya_ipc_p2p."""
 
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.core import callback
+from homeassistant.helpers import selector
+import voluptuous as vol
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.util import slugify
 
+from .api.tuya_sharing import TuyaCloudStreamClient, TuyaQrLogin, TuyaSharingError
 from .api import (
     TuyaIpcP2pApiClient,
     TuyaIpcP2pApiClientAuthenticationError,
@@ -35,6 +40,121 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Start with nothing discovered."""
         self._cameras: list[TuyaIpcP2pCameraConfig] = []
+        self._qr_login = TuyaQrLogin()
+        self._user_code = ""
+        self._qr_token = ""
+        self._reauth_entry = None
+
+    async def async_step_user(self, user_input=None) -> ConfigFlowResult:
+        """Start with Tuya's official QR authorization flow."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._user_code = user_input["user_code"].strip()
+            try:
+                self._qr_token = await self.hass.async_add_executor_job(
+                    self._qr_login.request_qr, self._user_code
+                )
+                return await self.async_step_scan()
+            except TuyaSharingError:
+                errors["base"] = "qr_request_failed"
+            except Exception:
+                LOGGER.exception("Could not request a Tuya QR login")
+                errors["base"] = "connection"
+
+        return self.async_show_form(
+            step_id="user",
+            data_schema=vol.Schema({
+                vol.Required("user_code"): str,
+            }),
+            errors=errors,
+        )
+
+    async def async_step_scan(self, user_input=None) -> ConfigFlowResult:
+        """Wait for approval in the Tuya app, then discover IPC devices."""
+        qr_schema = vol.Schema({
+            vol.Optional("qr"): selector.QrCodeSelector(
+                selector.QrCodeSelectorConfig(
+                    data=f"tuyaSmart--qrLogin?token={self._qr_token}",
+                    scale=5,
+                    error_correction_level=selector.QrErrorCorrectionLevel.QUARTILE,
+                )
+            )
+        })
+        if user_input is None:
+            return self.async_show_form(step_id="scan", data_schema=qr_schema)
+
+        try:
+            token_info = await self.hass.async_add_executor_job(
+                self._qr_login.check_login, self._qr_token, self._user_code
+            )
+            if token_info is None:
+                self._qr_token = await self.hass.async_add_executor_job(
+                    self._qr_login.request_qr, self._user_code
+                )
+                return self.async_show_form(
+                    step_id="scan", data_schema=vol.Schema({
+                        vol.Optional("qr"): selector.QrCodeSelector(
+                            selector.QrCodeSelectorConfig(
+                                data=f"tuyaSmart--qrLogin?token={self._qr_token}",
+                                scale=5,
+                                error_correction_level=selector.QrErrorCorrectionLevel.QUARTILE,
+                            )
+                        )
+                    }), errors={"base": "qr_not_approved"},
+                )
+
+            await self.hass.async_add_executor_job(self._qr_login.close)
+            client = await self.hass.async_add_executor_job(
+                TuyaCloudStreamClient, self._user_code, token_info
+            )
+            try:
+                devices = await self.hass.async_add_executor_job(client.discover_devices)
+            finally:
+                await self.hass.async_add_executor_job(client.close)
+
+            camera_categories = {"sp", "dghsxj", "cdsxj", "ipc", "camera"}
+            cameras = [
+                {
+                    "device_id": item["device_id"],
+                    "name": item["name"],
+                    "category": item.get("category") or "",
+                    "product_name": item.get("product_name") or "",
+                }
+                for item in devices
+                if (item.get("category") or "").lower() in camera_categories
+                or any(word in (item.get("product_name") or "").lower() for word in ("camera", "ipc", "malmberg"))
+            ]
+            if not cameras:
+                return self.async_show_form(
+                    step_id="scan", data_schema=qr_schema,
+                    errors={"base": "no_cameras"},
+                )
+
+            entry_data = {
+                "auth_type": "qr",
+                "user_code": self._user_code,
+                "token_info": token_info,
+                "cameras": cameras,
+            }
+            if self._reauth_entry is not None:
+                return self.async_update_reload_and_abort(
+                    self._reauth_entry, data_updates=entry_data
+                )
+
+            await self.async_set_unique_id(str(token_info["uid"]))
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(title="Tuya QR", data=entry_data)
+        except TuyaSharingError:
+            return self.async_show_form(
+                step_id="scan", data_schema=qr_schema,
+                errors={"base": "qr_login_failed"},
+            )
+        except Exception:
+            LOGGER.exception("Tuya QR login or camera discovery failed")
+            return self.async_show_form(
+                step_id="scan", data_schema=qr_schema,
+                errors={"base": "connection"},
+            )
 
     @staticmethod
     @callback
@@ -44,48 +164,36 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
         """Return the options flow handler."""
         return TuyaIpcP2pOptionsFlow()
 
-    # Home Assistant declares ``dict[str, Any] | None`` for the input of the
-    # steps; the narrower type is what the form schema guarantees.
-    async def async_step_user(  # type: ignore[override]
-        self,
-        user_input: TuyaIpcP2pCredentials | None = None,
-    ) -> ConfigFlowResult:
-        """Collect the account, then discover the cameras it can stream."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            user_input = {**user_input, "country_code": "46", "region": "eu"}
-            errors = await self._async_validate(user_input, discover=True)
-            if not errors:
-                await self.async_set_unique_id(slugify(user_input["email"]))
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title=user_input["email"],
-                    data={**user_input, "cameras": self._cameras},
-                )
-        return self.async_show_form(
-            step_id="user",
-            data_schema=build_credentials_schema(user_input),
-            errors=errors,
-        )
-
     async def async_step_reauth(
         self,
-        entry_data: Mapping[str, str],  # noqa: ARG002 -- part of the signature Home Assistant calls
+        entry_data: Mapping[str, str],
     ) -> ConfigFlowResult:
-        """Start reauthentication after the cloud rejected the credentials."""
+        """Start reauthentication with the account's existing QR user code."""
+        if entry_data.get("auth_type") == "qr":
+            self._reauth_entry = self._get_reauth_entry()
+            self._user_code = entry_data["user_code"]
+            return await self.async_step_reauth_confirm()
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
         self,
         user_input: TuyaIpcP2pCredentials | None = None,
     ) -> ConfigFlowResult:
-        """
-        Ask for new credentials, keeping the cameras already configured.
+        """Confirm reauthentication; QR entries receive a fresh app approval."""
+        if self._reauth_entry is not None:
+            if user_input is None:
+                return self.async_show_form(step_id="reauth_confirm")
+            try:
+                self._qr_token = await self.hass.async_add_executor_job(
+                    self._qr_login.request_qr, self._user_code
+                )
+                return await self.async_step_scan()
+            except Exception:
+                LOGGER.exception("Could not start Tuya QR reauthentication")
+                return self.async_show_form(
+                    step_id="reauth_confirm", errors={"base": "qr_request_failed"}
+                )
 
-        Re-authenticating is not the moment to re-run discovery: it probes the
-        IPC config API once per device on the account, and the cameras have not
-        changed just because the password did.
-        """
         return await self._async_update_account(
             "reauth_confirm", self._get_reauth_entry(), user_input, discover=False
         )
@@ -95,8 +203,24 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
         user_input: TuyaIpcP2pCredentials | None = None,
     ) -> ConfigFlowResult:
         """Edit the account and refresh the camera list from it."""
+        entry = self._get_reconfigure_entry()
+        if entry.data.get("auth_type") == "qr":
+            self._reauth_entry = entry
+            self._user_code = entry.data["user_code"]
+            if user_input is None:
+                return self.async_show_form(step_id="reconfigure")
+            try:
+                self._qr_token = await self.hass.async_add_executor_job(
+                    self._qr_login.request_qr, self._user_code
+                )
+                return await self.async_step_scan()
+            except Exception:
+                LOGGER.exception("Could not start Tuya QR reconfiguration")
+                return self.async_show_form(
+                    step_id="reconfigure", errors={"base": "qr_request_failed"}
+                )
         return await self._async_update_account(
-            "reconfigure", self._get_reconfigure_entry(), user_input, discover=True
+            "reconfigure", entry, user_input, discover=True
         )
 
     async def _async_update_account(

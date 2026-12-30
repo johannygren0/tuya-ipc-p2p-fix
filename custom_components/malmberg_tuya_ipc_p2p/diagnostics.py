@@ -1,5 +1,7 @@
 """Diagnostics support for tuya_ipc_p2p."""
 
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from homeassistant.components.diagnostics import async_redact_data
@@ -33,6 +35,11 @@ TO_REDACT: frozenset[str] = frozenset(
         CONF_NAME,
         CONF_PASSWORD,
         "local_key",
+        "user_code",
+        "token_info",
+        "access_token",
+        "refresh_token",
+        "terminal_id",
     }
 )
 
@@ -49,7 +56,16 @@ async def async_get_config_entry_diagnostics(
     data only exists on a loaded entry.
     """
     cameras = None
-    if entry.state is ConfigEntryState.LOADED:
+    if entry.data.get("auth_type") == "qr":
+        cameras = [
+            {
+                "name": camera.get("name"),
+                "category": camera.get("category"),
+                "product_name": camera.get("product_name"),
+            }
+            for camera in entry.data.get("cameras", [])
+        ]
+    elif entry.state is ConfigEntryState.LOADED:
         data = entry.runtime_data
         cameras = [
             _describe_camera(session, data.coordinator.data.get(device_id))
