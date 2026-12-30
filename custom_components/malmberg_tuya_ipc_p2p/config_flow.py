@@ -148,11 +148,25 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
             # endpoints in the same exception. Keep the gateway's API name and
             # refusal reason in the HA log so a region/token failure is not
             # mistaken for a confirmed bad password. Never log credentials.
+            gateway_error = getattr(exception.__cause__, "__cause__", None)
+            api = getattr(gateway_error, "api", "")
+            code = getattr(gateway_error, "code", "")
+            message = str(exception)
             LOGGER.warning(
-                "Tuya authentication was refused by region %s: %s",
+                "Tuya authentication was refused (region=%s, api=%s, code=%s): %s",
                 user_input["region"],
-                exception,
+                api,
+                code,
+                message,
             )
+            if code in {"USER_PASSWD_WRONG", "PASSWORD_WRONG", "USER_PASSWORD_ERROR"}:
+                return {"base": "invalid_password"}
+            if code in {"USER_NOT_EXIST", "USER_NOT_EXISTS", "EMAIL_NOT_REGISTERED"}:
+                return {"base": "account_not_found"}
+            if api == "smartlife.m.user.username.token.get":
+                return {"base": "account_lookup_rejected"}
+            if api == "smartlife.m.user.email.password.login":
+                return {"base": "login_rejected"}
             return {"base": "auth"}
         except TuyaIpcP2pApiClientCommunicationError as exception:
             LOGGER.debug("Tuya cloud unreachable: %s", exception)
