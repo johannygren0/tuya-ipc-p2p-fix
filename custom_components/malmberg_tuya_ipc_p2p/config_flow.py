@@ -1,5 +1,7 @@
 """Config flow for tuya_ipc_p2p."""
 
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
