@@ -2,15 +2,10 @@
   "config": {
     "step": {
       "user": {
-        "title": "Tuya-konto",
-        "description": "Ange samma e-postadress och lösenord som du använder i Smart Life-appen. Sverige och europeisk region ställs in automatiskt.",
+        "title": "Logga in med Tuya QR",
+        "description": "Ange User Code från Tuya-appen. Home Assistant visar sedan en QR-kod som du godkänner i appen.",
         "data": {
-          "email": "E-postadress",
-          "password": "Lösenord"
-        },
-        "data_description": {
-          "email": "E-postadressen du använder för att logga in i Smart Life eller Tuya.",
-          "password": "Lösenordet till ditt Smart Life- eller Tuya-konto."
+          "user_code": "Tuya User Code"
         }
       },
       "reauth_confirm": {
@@ -28,6 +23,11 @@
           "email": "E-postadress",
           "password": "Lösenord"
         }
+      },
+      "scan": {
+        "title": "Godkänn i Tuya-appen",
+        "description": "Öppna Tuya-appen och skanna QR-koden för att ge Home Assistant åtkomst till kontot.",
+        "data": {}
       }
     },
     "error": {
@@ -38,7 +38,10 @@
       "invalid_password": "Tuya avvisade lösenordet. Kontrollera lösenordet i Tuya-appen.",
       "account_not_found": "Tuya hittade inget konto med den e-postadressen och landskoden.",
       "account_lookup_rejected": "Tuya avvisade kontouppslaget innan lösenordet kontrollerades. Kontrollera konto/land och appkoppling.",
-      "login_rejected": "Tuya avvisade inloggningsförsöket, men svaret anger inte säkert att lösenordet är fel. Kontrollera kontotyp och appkoppling."
+      "login_rejected": "Tuya avvisade inloggningsförsöket, men svaret anger inte säkert att lösenordet är fel. Kontrollera kontotyp och appkoppling.",
+      "qr_request_failed": "Tuya kunde inte skapa en QR-inloggning.",
+      "qr_not_approved": "QR-inloggningen är inte godkänd ännu. Skanna den nya QR-koden.",
+      "qr_login_failed": "Tuya QR-inloggning misslyckades. Försök igen."
     },
     "abort": {
       "already_configured": "Kontot är redan tillagt.",
