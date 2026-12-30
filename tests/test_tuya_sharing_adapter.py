@@ -68,7 +68,10 @@ def test_cloud_device_discovery_and_stream_allocation() -> None:
     )
     manager = Mock()
     manager.device_map = {"camera-1": device}
-    manager.get_device_stream_allocate.side_effect = [\n        "https://example.invalid/live/index.m3u8",\n        "rtsp://example.invalid/live",\n    ]
+    manager.get_device_stream_allocate.side_effect = [
+        "https://example.invalid/live/index.m3u8",
+        "rtsp://example.invalid/live",
+    ]
 
     with patch.object(ADAPTER, "Manager", return_value=manager):
         client = ADAPTER.TuyaCloudStreamClient(
