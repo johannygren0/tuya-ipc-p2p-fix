@@ -14,9 +14,9 @@ Custom Home Assistant integration for Tuya-based IP cameras. Existing entries ca
 
 ## QR login test build
 
-The QR/cloud-stream implementation is on the default `main` branch as version `2.1.2-beta.1` on the generation-2 candidate branch. Install or update the repository through HACS using the default branch. The candidate build requests HLS first, then FLV and RTMP. It rejects RTSP echo_show proxy URLs even if Tuya returns one for an HLS request, and never falls back to the known-broken RTSP path.
+The candidate build is version `2.1.2-beta.1` on branch `generation-2/tuya-qr-upstream-parity`; it is not merged into `main` or available through the normal HACS default-branch update yet. It requests HLS first, then FLV and RTMP. It rejects RTSP echo_show proxy URLs even if Tuya returns one for an HLS request, and never falls back to the known-broken RTSP path.
 
-If HACS does not offer the latest commit, install the ZIP manually: download the [main branch ZIP](https://github.com/johannygren0/tuya-ipc-p2p-fix/archive/refs/heads/main.zip), extract it, copy `custom_components/malmberg_tuya_ipc_p2p` into Home Assistant's `/config/custom_components/` directory (back up the existing folder first), then restart Home Assistant.
+To test this exact candidate, download the [generation-2 candidate ZIP](https://github.com/johannygren0/tuya-ipc-p2p-fix/archive/refs/heads/generation-2/tuya-qr-upstream-parity.zip), extract it, copy `custom_components/malmberg_tuya_ipc_p2p` into Home Assistant's `/config/custom_components/` directory (back up the existing folder first), then restart Home Assistant. This is a manual candidate install, not a HACS release.
 
 After installing and restarting:
 
