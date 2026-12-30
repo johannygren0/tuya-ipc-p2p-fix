@@ -42,7 +42,7 @@ def build_credentials_schema(
                 default=known["region"] if known else DEFAULT_REGION,
             ): selector.SelectSelector(
                 selector.SelectSelectorConfig(
-                    options=list(REGIONS),
+                    options=[region for region in REGIONS if region != "we"],
                     mode=selector.SelectSelectorMode.DROPDOWN,
                     translation_key="region",
                 ),
