@@ -53,7 +53,15 @@ jobs:
           assert "eu" in REGIONS
           assert "we" in REGIONS
           assert LoginControl is not None and Manager is not None
-          from custom_components.malmberg_tuya_ipc_p2p.api.tuya_sharing import TuyaCloudStreamClient, TuyaQrLogin
-          assert TuyaCloudStreamClient is not None and TuyaQrLogin is not None
+          import importlib.util
+          from pathlib import Path
+
+          adapter_path = Path("custom_components/malmberg_tuya_ipc_p2p/api/tuya_sharing.py")
+          spec = importlib.util.spec_from_file_location("tuya_sharing_adapter", adapter_path)
+          adapter = importlib.util.module_from_spec(spec)
+          assert spec and spec.loader
+          spec.loader.exec_module(adapter)
+          assert adapter.TuyaCloudStreamClient is not None
+          assert adapter.TuyaQrLogin is not None
           print("Both Tuya SDKs and the QR/cloud-stream adapter import successfully.")
           PY
