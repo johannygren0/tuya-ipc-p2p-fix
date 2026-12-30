@@ -44,6 +44,10 @@ class TuyaQrLogin:
             raise TuyaSharingError("Tuya did not return a QR token")
         return str(qr_token)
 
+    def close(self) -> None:
+        """Close the QR login HTTP session."""
+        self._login.session.close()
+
     def check_login(self, qr_token: str, user_code: str) -> dict[str, Any] | None:
         """Return the authenticated session after the app approves the QR code."""
         success, response = self._login.login_result(
