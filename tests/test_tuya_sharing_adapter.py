@@ -71,6 +71,8 @@ def test_cloud_device_discovery_and_stream_allocation() -> None:
     manager.get_device_stream_allocate.side_effect = [
         "https://example.invalid/live/index.m3u8",
         "rtsp://example.invalid/live",
+        "https://example.invalid/live/camera.flv",
+        "rtmp://example.invalid/live/camera",
     ]
 
     with patch.object(ADAPTER, "Manager", return_value=manager):
@@ -89,6 +91,8 @@ def test_cloud_device_discovery_and_stream_allocation() -> None:
         devices = client.discover_devices()
         hls_url = client.allocate_stream("camera-1", "hls")
         rtsp_url = client.allocate_stream("camera-1", "rtsp")
+        flv_url = client.allocate_stream("camera-1", "flv")
+        rtmp_url = client.allocate_stream("camera-1", "rtmp")
         client.close()
 
     assert devices == [
@@ -103,9 +107,13 @@ def test_cloud_device_discovery_and_stream_allocation() -> None:
     ]
     assert hls_url == "https://example.invalid/live/index.m3u8"
     assert rtsp_url == "rtsp://example.invalid/live"
+    assert flv_url == "https://example.invalid/live/camera.flv"
+    assert rtmp_url == "rtmp://example.invalid/live/camera"
     assert manager.get_device_stream_allocate.call_args_list == [
         __import__("unittest").mock.call("camera-1", "hls"),
         __import__("unittest").mock.call("camera-1", "rtsp"),
+        __import__("unittest").mock.call("camera-1", "flv"),
+        __import__("unittest").mock.call("camera-1", "rtmp"),
     ]
 
 
