@@ -1,0 +1,79 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Tuya-konto",
+        "description": "Ange samma e-postadress och lösenord som du använder i Smart Life-appen. Sverige och europeisk region ställs in automatiskt.",
+        "data": {
+          "email": "E-postadress",
+          "password": "Lösenord"
+        },
+        "data_description": {
+          "email": "E-postadressen du använder för att logga in i Smart Life eller Tuya.",
+          "password": "Lösenordet till ditt Smart Life- eller Tuya-konto."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Logga in igen",
+        "description": "Tuya har avvisat den sparade inloggningen. Dina redan tillagda kameror behålls.",
+        "data": {
+          "email": "E-postadress",
+          "password": "Lösenord"
+        }
+      },
+      "reconfigure": {
+        "title": "Tuya-konto",
+        "description": "Uppdatera inloggningen till ditt Smart Life- eller Tuya-konto. Sverige och region ställs in automatiskt.",
+        "data": {
+          "email": "E-postadress",
+          "password": "Lösenord"
+        }
+      }
+    },
+    "error": {
+      "auth": "Tuya avvisade inloggningen. Kontrollera e-postadress och lösenord.",
+      "connection": "Det gick inte att nå Tuya-molnet.",
+      "no_cameras": "Inga kameror på kontot svarade på Tuya IPC-konfigurationen.",
+      "unknown": "Ett oväntat fel inträffade."
+    },
+    "abort": {
+      "already_configured": "Kontot är redan tillagt.",
+      "reauth_successful": "Inloggningen lyckades.",
+      "reconfigure_successful": "Kontot har uppdaterats.",
+      "unique_id_mismatch": "Uppgifterna tillhör ett annat konto."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Inställningar",
+        "data": {
+          "keep_connected": "Håll kameran ansluten",
+          "motion_sensitivity": "Rörelsekänslighet",
+          "scan_interval": "Uppdateringsintervall"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "motion": {
+        "name": "Rörelse"
+      }
+    }
+  },
+  "issues": {
+    "needs_power_cycle": {
+      "title": "{camera} svarar inte och behöver startas om",
+      "description": "Koppla ur kamerans ström i några sekunder och anslut den igen. Meddelandet försvinner när kameran börjar strömma igen."
+    }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Tuya avvisade de sparade inloggningsuppgifterna."
+    },
+    "update_failed": {
+      "message": "Det gick inte att uppdatera kamerorna: {error}"
+    }
+  }
+}
