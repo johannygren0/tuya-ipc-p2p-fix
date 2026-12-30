@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Logga in med Tuya QR",
-        "description": "Ange User Code från Tuya-appen. Home Assistant visar sedan en QR-kod som du godkänner i appen.",
+        "description": "Ange User Code från Tuya-appen (Jag/Me → Inställningar → Konto och säkerhet → User Code). Home Assistant visar sedan en QR-kod som du godkänner i appen.",
         "data": {
           "user_code": "Tuya User Code"
         }
