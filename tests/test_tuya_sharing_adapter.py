@@ -57,7 +57,7 @@ def test_qr_login_request_and_approval() -> None:
 
 
 def test_cloud_device_discovery_and_stream_allocation() -> None:
-    """The client maps discovered devices and allocates a fresh RTSP URL."""
+    """The client discovers devices and validates HLS and RTSP URLs."""
     device = SimpleNamespace(
         id="camera-1",
         name="Malmberg camera",
@@ -87,7 +87,8 @@ def test_cloud_device_discovery_and_stream_allocation() -> None:
             },
         )
         devices = client.discover_devices()
-        url = client.allocate_stream("camera-1", "rtsp")
+        hls_url = client.allocate_stream("camera-1", "hls")
+        rtsp_url = client.allocate_stream("camera-1", "rtsp")
         client.close()
 
     assert devices == [
@@ -100,9 +101,12 @@ def test_cloud_device_discovery_and_stream_allocation() -> None:
             "product_name": "IP Camera",
         }
     ]
-    assert url == "rtsp://example.invalid/live"
-    manager.get_device_stream_allocate.assert_called_once_with("camera-1", "rtsp")
-
+    assert hls_url == "https://example.invalid/live/index.m3u8"
+    assert rtsp_url == "rtsp://example.invalid/live"
+    assert manager.get_device_stream_allocate.call_args_list == [
+        __import__("unittest").mock.call("camera-1", "hls"),
+        __import__("unittest").mock.call("camera-1", "rtsp"),
+    ]
 
 
 def test_hls_allocation_rejects_rtsp_proxy_url() -> None:
@@ -131,3 +135,5 @@ def test_hls_allocation_rejects_rtsp_proxy_url() -> None:
             assert "non-HLS URL" in str(err)
         else:
             raise AssertionError("RTSP URL was incorrectly accepted as HLS")
+        finally:
+            client.close()
