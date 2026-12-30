@@ -41,6 +41,7 @@ class TuyaQrLogin:
 
     def __init__(self) -> None:
         self._login = LoginControl()
+        self.last_response: dict[str, Any] | None = None
 
     def request_qr(self, user_code: str) -> str:
         """Request a QR token and return the Tuya app deep link."""
@@ -64,6 +65,10 @@ class TuyaQrLogin:
         success, response = self._login.login_result(
             qr_token, TUYA_CLIENT_ID, user_code
         )
+        # Keep the last response for diagnostics. A failed response can mean
+        # that approval is still pending, but Tuya also returns explicit
+        # rejection codes through this same SDK method.
+        self.last_response = dict(response)
         if not success:
             return None
         required = ("uid", "access_token", "refresh_token", "expire_time", "terminal_id", "endpoint")
