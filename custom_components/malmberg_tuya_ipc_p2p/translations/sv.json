@@ -9,12 +9,8 @@
         }
       },
       "reauth_confirm": {
-        "title": "Logga in igen",
-        "description": "Tuya har avvisat den sparade inloggningen. Dina redan tillagda kameror behålls.",
-        "data": {
-          "email": "E-postadress",
-          "password": "Lösenord"
-        }
+        "title": "Återanslut Tuya",
+        "description": "Bekräfta för att skapa en ny QR-kod. Godkänn Home Assistant i Tuya-appen."
       },
       "reconfigure": {
         "title": "Tuya-konto",
