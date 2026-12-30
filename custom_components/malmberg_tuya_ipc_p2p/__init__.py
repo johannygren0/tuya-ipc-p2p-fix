@@ -1,5 +1,7 @@
 """Tuya IPC P2P integration for Home Assistant."""
 
+from __future__ import annotations
+
 from datetime import timedelta
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
