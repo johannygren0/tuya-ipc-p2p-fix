@@ -39,12 +39,11 @@ class TuyaQrCloudCamera(Camera):
         return True
 
     async def stream_source(self) -> str | None:
-        """Allocate a fresh stream URL; prefer HLS for Tuya cloud proxy cameras.
+        """Allocate a fresh HLS URL from Tuya.
 
-        Some Tuya EU echo_show RTSP proxy URLs are allocated successfully but
-        cannot be demuxed by FFmpeg (Invalid data found when processing input).
-        HLS is therefore tried first. RTSP remains a fallback when HLS
-        allocation itself is rejected by Tuya.
+        The EU echo_show RTSP proxy is known to fail in FFmpeg with
+        "Invalid data found when processing input". Do not fall back to RTSP
+        when HLS is unavailable, because that can return the same broken URL.
         """
         device_id = self._camera["device_id"]
         try:
@@ -52,17 +51,13 @@ class TuyaQrCloudCamera(Camera):
                 self._client.allocate_stream, device_id, "hls"
             )
         except Exception as err:
-            LOGGER.warning(
-                "Tuya HLS stream allocation failed for %s (%s); trying RTSP",
+            LOGGER.error(
+                "Tuya HLS stream allocation failed for %s; no RTSP fallback "
+                "will be attempted because the EU echo_show RTSP proxy is "
+                "not FFmpeg-compatible: %s",
                 device_id,
                 err,
             )
-        try:
-            return await self.hass.async_add_executor_job(
-                self._client.allocate_stream, device_id, "rtsp"
-            )
-        except Exception:
-            LOGGER.exception("Tuya RTSP stream allocation also failed for %s", device_id)
             return None
 
     async def async_camera_image(
