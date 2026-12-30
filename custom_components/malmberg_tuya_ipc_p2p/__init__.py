@@ -1,6 +1,7 @@
 """Tuya IPC P2P integration for Home Assistant."""
 
 from datetime import timedelta
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
 from homeassistant.components.ffmpeg import get_ffmpeg_manager
@@ -8,6 +9,7 @@ from homeassistant.const import CONF_SCAN_INTERVAL, EVENT_HOMEASSISTANT_STOP, Pl
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import TuyaIpcP2pApiClient
+from .api.tuya_sharing import TuyaCloudStreamClient
 from .const import (
     CONF_KEEP_CONNECTED,
     CONF_MOTION_SENSITIVITY,
@@ -39,11 +41,29 @@ if TYPE_CHECKING:
 PLATFORMS: tuple[Platform, ...] = (Platform.BINARY_SENSOR, Platform.CAMERA)
 
 
+@dataclass
+class TuyaQrRuntimeData:
+    """Runtime resources for QR-authenticated cloud cameras."""
+
+    client: TuyaCloudStreamClient
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: TuyaIpcP2pConfigEntry,
 ) -> bool:
     """Set up Tuya IPC P2P from a config entry."""
+    if entry.data.get("auth_type") == "qr":
+        client = await hass.async_add_executor_job(
+            TuyaCloudStreamClient, entry.data["user_code"], entry.data["token_info"]
+        )
+        entry.runtime_data = TuyaQrRuntimeData(client=client)
+        entry.async_on_unload(
+            lambda: hass.async_add_executor_job(client.close)
+        )
+        await hass.config_entries.async_forward_entry_setups(entry, (Platform.CAMERA,))
+        return True
+
     config = cast("TuyaIpcP2pConfigData", entry.data)
     options = cast("TuyaIpcP2pOptionsData", entry.options)
     client = TuyaIpcP2pApiClient(
@@ -121,6 +141,13 @@ async def async_unload_entry(
     before this returns: a reload connects again right after it, and a camera that
     is still held refuses that connection.
     """
+    if entry.data.get("auth_type") == "qr":
+        unloaded = await hass.config_entries.async_unload_platforms(
+            entry, (Platform.CAMERA,)
+        )
+        await hass.async_add_executor_job(entry.runtime_data.client.close)
+        return unloaded
+
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     data = entry.runtime_data
     await async_release_cameras(data.sessions, data.stream_server)
