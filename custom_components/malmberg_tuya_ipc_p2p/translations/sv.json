@@ -13,12 +13,8 @@
         "description": "Bekräfta för att skapa en ny QR-kod. Godkänn Home Assistant i Tuya-appen."
       },
       "reconfigure": {
-        "title": "Tuya-konto",
-        "description": "Uppdatera inloggningen till ditt Smart Life- eller Tuya-konto. Sverige och region ställs in automatiskt.",
-        "data": {
-          "email": "E-postadress",
-          "password": "Lösenord"
-        }
+        "title": "Uppdatera Tuya-kameror",
+        "description": "Bekräfta för att ansluta Tuya-kontot igen och uppdatera listan med upptäckta kameror."
       },
       "scan": {
         "title": "Godkänn i Tuya-appen",
