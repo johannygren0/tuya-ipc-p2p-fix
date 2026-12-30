@@ -25,6 +25,9 @@ class TuyaQrCloudCamera(Camera):
         super().__init__()
         self._client = client
         self._camera = camera
+        # There is no independent snapshot endpoint for QR/cloud cameras.
+        # Let Home Assistant extract stills from the live stream instead.
+        self.use_stream_for_stills = True
         self._attr_unique_id = f"{camera['device_id']}_qr_camera"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, camera["device_id"])},
@@ -39,26 +42,30 @@ class TuyaQrCloudCamera(Camera):
         return True
 
     async def stream_source(self) -> str | None:
-        """Allocate a fresh HLS URL from Tuya.
+        """Allocate a stream using the most FFmpeg-friendly Tuya protocols.
 
-        The EU echo_show RTSP proxy is known to fail in FFmpeg with
-        "Invalid data found when processing input". Do not fall back to RTSP
-        when HLS is unavailable, because that can return the same broken URL.
+        Avoid RTSP: this account's EU echo_show proxy URL is known to fail
+        in FFmpeg. Try HLS first, then FLV and RTMP, which the Tuya sharing
+        SDK also supports.
         """
         device_id = self._camera["device_id"]
-        try:
-            return await self.hass.async_add_executor_job(
-                self._client.allocate_stream, device_id, "hls"
-            )
-        except Exception as err:
-            LOGGER.error(
-                "Tuya HLS stream allocation failed for %s; no RTSP fallback "
-                "will be attempted because the EU echo_show RTSP proxy is "
-                "not FFmpeg-compatible: %s",
-                device_id,
-                err,
-            )
-            return None
+        for protocol in ("hls", "flv", "rtmp"):
+            try:
+                return await self.hass.async_add_executor_job(
+                    self._client.allocate_stream, device_id, protocol
+                )
+            except Exception as err:
+                LOGGER.warning(
+                    "Tuya %s stream allocation failed for %s: %s",
+                    protocol.upper(),
+                    device_id,
+                    err,
+                )
+        LOGGER.error(
+            "Tuya could not allocate an HLS, FLV, or RTMP stream for %s",
+            device_id,
+        )
+        return None
 
     async def async_camera_image(
         self,
