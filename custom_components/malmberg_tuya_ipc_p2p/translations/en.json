@@ -2,19 +2,10 @@
   "config": {
     "step": {
       "user": {
-        "title": "Tuya account",
-        "description": "Sign in with the account the cameras belong to. Every device on it is probed once, and the ones that answer the IPC config API are imported as cameras.",
+        "title": "Tuya QR login",
+        "description": "Enter the User Code from the Tuya app. Home Assistant will show a QR code to approve access to your Tuya account.",
         "data": {
-          "email": "Email",
-          "password": "Password",
-          "country_code": "Country code",
-          "region": "Region"
-        },
-        "data_description": {
-          "email": "The email you use to sign in to the Tuya or Smart Life app.",
-          "password": "The password of that account.",
-          "country_code": "The calling code of the account's country, without a plus sign — 1 for the US, 55 for Brazil.",
-          "region": "The Tuya data centre the account lives in."
+          "user_code": "Tuya User Code"
         }
       },
       "reauth_confirm": {
@@ -48,6 +39,11 @@
           "country_code": "The calling code of the account's country, without a plus sign — 1 for the US, 55 for Brazil.",
           "region": "The Tuya data centre the account lives in."
         }
+      },
+      "scan": {
+        "title": "Approve in Tuya app",
+        "description": "Open the Tuya app and scan this QR code to authorize Home Assistant.",
+        "data": {}
       }
     },
     "error": {
@@ -58,7 +54,10 @@
       "invalid_password": "Tuya rejected the password. Check the password in the Tuya app.",
       "account_not_found": "Tuya could not find an account with that email address and country code.",
       "account_lookup_rejected": "Tuya rejected the account lookup before checking the password. Check the account country and app linkage.",
-      "login_rejected": "Tuya rejected the login request, but the response does not prove the password is wrong. Check the account type and app linkage."
+      "login_rejected": "Tuya rejected the login request, but the response does not prove the password is wrong. Check the account type and app linkage.",
+      "qr_request_failed": "Tuya could not create a QR login request.",
+      "qr_not_approved": "The QR login was not approved yet. Scan the refreshed QR code.",
+      "qr_login_failed": "Tuya QR authentication failed. Try again."
     },
     "abort": {
       "already_configured": "This account is already configured.",
