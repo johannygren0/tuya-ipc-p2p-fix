@@ -1,43 +1,29 @@
-# Tuya IPC P2P – Malmberg camera for Home Assistant
+# Tuya IPC P2P for Home Assistant
 
-This repository is a private working fork for getting the **Malmberg Tuya/Smart Life IP camera** working reliably in Home Assistant.
+Custom Home Assistant integration for Tuya-based IP cameras using the Tuya P2P protocol.
 
-## Primary goal
+## Installation with HACS
 
-A successful sign-in is only the first milestone. The end goal is that the Malmberg camera:
+1. Open HACS in Home Assistant.
+2. Open the three-dot menu and select **Custom repositories**.
+3. Add this repository URL: `https://github.com/johannygren0/tuya-ipc-p2p-fix`
+4. Select **Integration** as the category.
+5. Find **Tuya IPC P2P** in HACS and download it.
+6. Restart Home Assistant.
+7. Go to **Settings → Devices & services → Add integration** and search for **Tuya IPC P2P**.
+8. Enter the Tuya/Smart Life account details in Home Assistant.
 
-1. Authenticates against the correct Tuya account and data centre.
-2. Is discovered and added as a Home Assistant camera device.
-3. Establishes and maintains the native Tuya P2P video session.
-4. Displays live video and snapshots in Home Assistant.
-5. Reconnects cleanly after network or camera interruptions.
+## Notes
 
-The integration must be tested end-to-end against the actual Malmberg camera before calling the task complete.
+- The integration uses the Tuya IPC P2P SDK and requires internet access to the Tuya services.
+- Camera compatibility depends on the camera firmware and Tuya P2P implementation.
+- A successful account login does not guarantee that a camera's P2P video session can be established.
+- Do not share your Tuya password, camera local keys, tokens, or unredacted diagnostics.
 
-## Known investigation notes
+## Development and verification
 
-- The Tuya/Smart Life app accepts the user's account credentials.
-- Previous Home Assistant login attempts failed with country code 46 and Europe / Western Europe selections.
-- A separate earlier screenshot showed country code 48. These observations must not be conflated.
-- A previous diagnostic showed the account/device online and MQTT connected, while the stream allocation endpoint failed with a generic remote API error.
-- The `a1-eu.lifeaiot.com` gateway resolved in earlier DNS checks.
-- The `a1-we.lifeaiot.com` gateway returned DNS NXDOMAIN in earlier checks. The integration's region dropdown now excludes `we`, but this is not proof that `eu` is the correct region or that login is fixed.
+The GitHub Actions workflow performs static validation and dependency import checks. Live video must be verified with the target camera and Home Assistant installation before compatibility can be claimed.
 
-## Current implementation
+## License
 
-- The upstream Home Assistant integration source is present under `custom_components/tuya_ipc_p2p/`.
-- The integration manifest pins `tuya-ipc-p2p-sdk==0.1.3`.
-- The region selector excludes the known-unresolvable `we` option. The SDK itself still contains `we` in its region constants; this fork does not silently remap it to `eu`.
-- A GitHub Actions workflow validates the manifest, compiles the integration, and checks that the pinned SDK imports on Python 3.13 and 3.14.
-
-## Engineering priorities
-
-1. Isolate login failures by stage: token request, password login, country code, region and gateway response.
-2. Never log passwords, tokens, camera local keys or other credentials.
-3. Preserve upstream protocol behavior unless a test demonstrates a defect.
-4. Verify device discovery and P2P streaming, not just successful login.
-5. Keep changes isolated from the upstream author's repository.
-
-## Verification status
-
-Static validation is automated in GitHub Actions. No live test against the user's Home Assistant instance or Malmberg camera has yet been performed. The task is not complete until live video and reconnect behavior are verified in Home Assistant.
+See [LICENSE](LICENSE).
