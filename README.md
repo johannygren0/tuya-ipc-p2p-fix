@@ -14,7 +14,7 @@ Custom Home Assistant integration for Tuya-based IP cameras. Existing entries ca
 
 ## QR login test build
 
-The QR/cloud-stream implementation is on the default `main` branch as version `2.1.1-beta.1`. Install or update the repository through HACS using the default branch. The current development build tries Tuya HLS first, then FLV and RTMP; it deliberately avoids the known-incompatible EU RTSP echo_show proxy.
+The QR/cloud-stream implementation is on the default `main` branch as version `2.1.2-beta.1` on the generation-2 candidate branch. Install or update the repository through HACS using the default branch. The candidate build requests HLS first, then FLV and RTMP. It rejects RTSP echo_show proxy URLs even if Tuya returns one for an HLS request, and never falls back to the known-broken RTSP path.
 
 If HACS does not offer the latest commit, install the ZIP manually: download the [main branch ZIP](https://github.com/johannygren0/tuya-ipc-p2p-fix/archive/refs/heads/main.zip), extract it, copy `custom_components/malmberg_tuya_ipc_p2p` into Home Assistant's `/config/custom_components/` directory (back up the existing folder first), then restart Home Assistant.
 
@@ -34,12 +34,13 @@ The integration requests a fresh stream URL when a stream starts. It tries HLS, 
 - SDK calls are executed outside Home Assistant's event loop.
 - Access-token refreshes are written back to the config entry; diagnostics redact QR credentials and tokens.
 - Automated CI validates the manifest, compiles the integration, installs both SDKs, imports the adapter and runs adapter unit tests on Python 3.13 and 3.14.
-- The QR flow and stream allocation still need a live test with the target Tuya account and Malmberg camera. RTSP/HLS support depends on Tuya's cloud support and the camera firmware; it is not claimed as verified yet.
+- QR/User Code login and camera discovery have already been confirmed on the target account. The remaining acceptance test is live video from the target Malmberg camera; CI cannot prove that without the real camera session.
+- The target camera previously received an EU `rtsps://.../v1/proxy/echo_show/...` URL that FFmpeg rejected. The candidate therefore tries HLS first and explicitly refuses to mistake that RTSPS proxy for an HLS playlist.
 - Do not share your Tuya User Code, password, camera local keys, tokens, or unredacted diagnostics.
 
 ## Development and verification
 
-The GitHub Actions workflow performs static validation and SDK adapter unit tests. Live video must be verified with the target camera and Home Assistant installation before compatibility can be claimed.
+The GitHub Actions workflow performs static validation and SDK adapter unit tests, including HLS-first selection, fallback ordering, and RTSP exclusion. Live video must still be verified with the target camera and Home Assistant installation before compatibility can be claimed.
 
 ## License
 
