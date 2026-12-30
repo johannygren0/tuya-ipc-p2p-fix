@@ -201,8 +201,24 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
         user_input: TuyaIpcP2pCredentials | None = None,
     ) -> ConfigFlowResult:
         """Edit the account and refresh the camera list from it."""
+        entry = self._get_reconfigure_entry()
+        if entry.data.get("auth_type") == "qr":
+            self._reauth_entry = entry
+            self._user_code = entry.data["user_code"]
+            if user_input is None:
+                return self.async_show_form(step_id="reconfigure")
+            try:
+                self._qr_token = await self.hass.async_add_executor_job(
+                    self._qr_login.request_qr, self._user_code
+                )
+                return await self.async_step_scan()
+            except Exception:
+                LOGGER.exception("Could not start Tuya QR reconfiguration")
+                return self.async_show_form(
+                    step_id="reconfigure", errors={"base": "qr_request_failed"}
+                )
         return await self._async_update_account(
-            "reconfigure", self._get_reconfigure_entry(), user_input, discover=True
+            "reconfigure", entry, user_input, discover=True
         )
 
     async def _async_update_account(
