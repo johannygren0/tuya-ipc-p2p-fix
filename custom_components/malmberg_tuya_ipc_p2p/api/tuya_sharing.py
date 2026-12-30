@@ -16,6 +16,7 @@ LOGGER = logging.getLogger(__name__)
 
 TUYA_CLIENT_ID = "HA_3y9q4ak7g4ephrvke"
 TUYA_SCHEMA = "haauthorize"
+STREAM_PROTOCOL_PREFERENCE = ("hls", "flv", "rtmp")
 
 
 class TuyaTokenListener(SharingTokenListener):
