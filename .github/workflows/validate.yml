@@ -26,19 +26,19 @@ jobs:
 
       - name: Validate integration manifest
         run: |
-          python -m json.tool custom_components/tuya_ipc_p2p/manifest.json > /dev/null
+          python -m json.tool custom_components/malmberg_tuya_ipc_p2p/manifest.json > /dev/null
           python - <<'PY'
           import json
           from pathlib import Path
 
-          manifest = json.loads(Path("custom_components/tuya_ipc_p2p/manifest.json").read_text())
-          assert manifest["domain"] == "tuya_ipc_p2p"
-          assert manifest["version"] == "2.0.0"
+          manifest = json.loads(Path("custom_components/malmberg_tuya_ipc_p2p/manifest.json").read_text())
+          assert manifest["domain"] == "malmberg_tuya_ipc_p2p"
+          assert manifest["version"] == "2.0.4"
           assert "tuya-ipc-p2p-sdk==0.1.3" in manifest["requirements"]
           PY
 
       - name: Compile integration
-        run: python -m compileall -q custom_components/tuya_ipc_p2p
+        run: python -m compileall -q custom_components/malmberg_tuya_ipc_p2p
 
       - name: Install pinned SDK and verify imports
         run: |
