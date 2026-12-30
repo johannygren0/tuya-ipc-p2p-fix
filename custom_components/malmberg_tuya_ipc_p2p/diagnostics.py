@@ -1,5 +1,7 @@
 """Diagnostics support for tuya_ipc_p2p."""
 
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from homeassistant.components.diagnostics import async_redact_data
