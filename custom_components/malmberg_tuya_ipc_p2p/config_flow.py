@@ -41,6 +41,7 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
         self._qr_login = TuyaQrLogin()
         self._user_code = ""
         self._qr_token = ""
+        self._reauth_entry = None
 
     async def async_step_user(self, user_input=None) -> ConfigFlowResult:
         """Start with Tuya's official QR authorization flow."""
@@ -127,17 +128,20 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
                     errors={"base": "no_cameras"},
                 )
 
+            entry_data = {
+                "auth_type": "qr",
+                "user_code": self._user_code,
+                "token_info": token_info,
+                "cameras": cameras,
+            }
+            if self._reauth_entry is not None:
+                return self.async_update_reload_and_abort(
+                    self._reauth_entry, data_updates=entry_data
+                )
+
             await self.async_set_unique_id(str(token_info["uid"]))
             self._abort_if_unique_id_configured()
-            return self.async_create_entry(
-                title="Tuya QR",
-                data={
-                    "auth_type": "qr",
-                    "user_code": self._user_code,
-                    "token_info": token_info,
-                    "cameras": cameras,
-                },
-            )
+            return self.async_create_entry(title="Tuya QR", data=entry_data)
         except TuyaSharingError:
             return self.async_show_form(
                 step_id="scan", data_schema=qr_schema,
@@ -160,22 +164,34 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
 
     async def async_step_reauth(
         self,
-        entry_data: Mapping[str, str],  # noqa: ARG002 -- part of the signature Home Assistant calls
+        entry_data: Mapping[str, str],
     ) -> ConfigFlowResult:
-        """Start reauthentication after the cloud rejected the credentials."""
+        """Start reauthentication with the account's existing QR user code."""
+        if entry_data.get("auth_type") == "qr":
+            self._reauth_entry = self._get_reauth_entry()
+            self._user_code = entry_data["user_code"]
+            return await self.async_step_reauth_confirm()
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
         self,
         user_input: TuyaIpcP2pCredentials | None = None,
     ) -> ConfigFlowResult:
-        """
-        Ask for new credentials, keeping the cameras already configured.
+        """Confirm reauthentication; QR entries receive a fresh app approval."""
+        if self._reauth_entry is not None:
+            if user_input is None:
+                return self.async_show_form(step_id="reauth_confirm")
+            try:
+                self._qr_token = await self.hass.async_add_executor_job(
+                    self._qr_login.request_qr, self._user_code
+                )
+                return await self.async_step_scan()
+            except Exception:
+                LOGGER.exception("Could not start Tuya QR reauthentication")
+                return self.async_show_form(
+                    step_id="reauth_confirm", errors={"base": "qr_request_failed"}
+                )
 
-        Re-authenticating is not the moment to re-run discovery: it probes the
-        IPC config API once per device on the account, and the cameras have not
-        changed just because the password did.
-        """
         return await self._async_update_account(
             "reauth_confirm", self._get_reauth_entry(), user_input, discover=False
         )
