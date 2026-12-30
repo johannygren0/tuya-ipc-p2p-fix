@@ -4,9 +4,12 @@ from typing import TYPE_CHECKING, cast
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.core import callback
+from homeassistant.helpers import selector
+import voluptuous as vol
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.util import slugify
 
+from .api.tuya_sharing import TuyaCloudStreamClient, TuyaQrLogin, TuyaSharingError
 from .api import (
     TuyaIpcP2pApiClient,
     TuyaIpcP2pApiClientAuthenticationError,
@@ -35,6 +38,116 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Start with nothing discovered."""
         self._cameras: list[TuyaIpcP2pCameraConfig] = []
+        self._qr_login = TuyaQrLogin()
+        self._user_code = ""
+        self._qr_token = ""
+
+    async def async_step_user(self, user_input=None) -> ConfigFlowResult:
+        """Start with Tuya's official QR authorization flow."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._user_code = user_input["user_code"].strip()
+            try:
+                self._qr_token = await self.hass.async_add_executor_job(
+                    self._qr_login.request_qr, self._user_code
+                )
+                return await self.async_step_scan()
+            except TuyaSharingError:
+                errors["base"] = "qr_request_failed"
+            except Exception:
+                LOGGER.exception("Could not request a Tuya QR login")
+                errors["base"] = "connection"
+
+        return self.async_show_form(
+            step_id="user",
+            data_schema=vol.Schema({
+                vol.Required("user_code"): str,
+            }),
+            errors=errors,
+        )
+
+    async def async_step_scan(self, user_input=None) -> ConfigFlowResult:
+        """Wait for approval in the Tuya app, then discover IPC devices."""
+        qr_schema = vol.Schema({
+            vol.Optional("qr"): selector.QrCodeSelector(
+                selector.QrCodeSelectorConfig(
+                    data=f"tuyaSmart--qrLogin?token={self._qr_token}",
+                    scale=5,
+                    error_correction_level=selector.QrErrorCorrectionLevel.QUARTILE,
+                )
+            )
+        })
+        if user_input is None:
+            return self.async_show_form(step_id="scan", data_schema=qr_schema)
+
+        try:
+            token_info = await self.hass.async_add_executor_job(
+                self._qr_login.check_login, self._qr_token, self._user_code
+            )
+            if token_info is None:
+                self._qr_token = await self.hass.async_add_executor_job(
+                    self._qr_login.request_qr, self._user_code
+                )
+                return self.async_show_form(
+                    step_id="scan", data_schema=vol.Schema({
+                        vol.Optional("qr"): selector.QrCodeSelector(
+                            selector.QrCodeSelectorConfig(
+                                data=f"tuyaSmart--qrLogin?token={self._qr_token}",
+                                scale=5,
+                                error_correction_level=selector.QrErrorCorrectionLevel.QUARTILE,
+                            )
+                        )
+                    }), errors={"base": "qr_not_approved"},
+                )
+
+            client = await self.hass.async_add_executor_job(
+                TuyaCloudStreamClient, self._user_code, token_info
+            )
+            try:
+                devices = await self.hass.async_add_executor_job(client.discover_devices)
+            finally:
+                await self.hass.async_add_executor_job(client.close)
+
+            camera_categories = {"sp", "dghsxj", "cdsxj", "ipc", "camera"}
+            cameras = [
+                {
+                    "device_id": item["device_id"],
+                    "name": item["name"],
+                    "category": item.get("category") or "",
+                    "product_name": item.get("product_name") or "",
+                }
+                for item in devices
+                if (item.get("category") or "").lower() in camera_categories
+                or any(word in (item.get("product_name") or "").lower() for word in ("camera", "ipc", "malmberg"))
+            ]
+            if not cameras:
+                return self.async_show_form(
+                    step_id="scan", data_schema=qr_schema,
+                    errors={"base": "no_cameras"},
+                )
+
+            await self.async_set_unique_id(str(token_info["uid"]))
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(
+                title="Tuya QR",
+                data={
+                    "auth_type": "qr",
+                    "user_code": self._user_code,
+                    "token_info": token_info,
+                    "cameras": cameras,
+                },
+            )
+        except TuyaSharingError:
+            return self.async_show_form(
+                step_id="scan", data_schema=qr_schema,
+                errors={"base": "qr_login_failed"},
+            )
+        except Exception:
+            LOGGER.exception("Tuya QR login or camera discovery failed")
+            return self.async_show_form(
+                step_id="scan", data_schema=qr_schema,
+                errors={"base": "connection"},
+            )
 
     @staticmethod
     @callback
