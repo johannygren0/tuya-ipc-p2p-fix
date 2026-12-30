@@ -69,7 +69,7 @@ class TuyaQrLogin:
         self.last_response = dict(response)
         if not success:
             return None
-        required = ("uid", "access_token", "refresh_token", "expire_time", "terminal_id", "endpoint")
+        required = ("t", "uid", "access_token", "refresh_token", "expire_time", "terminal_id", "endpoint")
         missing = [key for key in required if not response.get(key)]
         if missing:
             raise TuyaSharingError(
