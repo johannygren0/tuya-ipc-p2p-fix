@@ -15,6 +15,7 @@ class TuyaQrCloudCamera(Camera):
     """Tuya IPC camera using a short-lived cloud RTSP URL."""
 
     _attr_has_entity_name = True
+    _attr_name = None
     _attr_supported_features = CameraEntityFeature.STREAM
 
     def __init__(
@@ -25,7 +26,6 @@ class TuyaQrCloudCamera(Camera):
         self._client = client
         self._camera = camera
         self._attr_unique_id = f"{camera['device_id']}_qr_camera"
-        self._attr_name = camera.get("name") or "Tuya camera"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, camera["device_id"])},
             name=self._attr_name,
