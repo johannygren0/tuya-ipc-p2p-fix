@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING, cast
 
 from .live_camera import TuyaIpcP2pCamera
+from .qr_cloud_camera import TuyaQrCloudCamera
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -19,6 +20,13 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up one camera entity per configured camera."""
+    if entry.data.get("auth_type") == "qr":
+        async_add_entities(
+            TuyaQrCloudCamera(entry.runtime_data.client, camera)
+            for camera in entry.data["cameras"]
+        )
+        return
+
     data = entry.runtime_data
     async_add_entities(
         TuyaIpcP2pCamera(
