@@ -34,7 +34,11 @@
       "auth": "Tuya avvisade inloggningen. Kontrollera e-postadress och lösenord.",
       "connection": "Det gick inte att nå Tuya-molnet.",
       "no_cameras": "Inga kameror på kontot svarade på Tuya IPC-konfigurationen.",
-      "unknown": "Ett oväntat fel inträffade."
+      "unknown": "Ett oväntat fel inträffade.",
+      "invalid_password": "Tuya avvisade lösenordet. Kontrollera lösenordet i Tuya-appen.",
+      "account_not_found": "Tuya hittade inget konto med den e-postadressen och landskoden.",
+      "account_lookup_rejected": "Tuya avvisade kontouppslaget innan lösenordet kontrollerades. Kontrollera konto/land och appkoppling.",
+      "login_rejected": "Tuya avvisade inloggningsförsöket, men svaret anger inte säkert att lösenordet är fel. Kontrollera kontotyp och appkoppling."
     },
     "abort": {
       "already_configured": "Kontot är redan tillagt.",
