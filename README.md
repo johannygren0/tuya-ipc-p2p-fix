@@ -18,6 +18,8 @@ The QR/cloud-stream implementation is currently on the `feature/tuya-qr-cloud-st
 
 [Download the QR test branch as ZIP](https://github.com/johannygren0/tuya-ipc-p2p-fix/archive/refs/heads/feature/tuya-qr-cloud-stream.zip)
 
+If HACS does not offer the feature branch in its version selector, install the ZIP manually: extract it, copy the folder `custom_components/malmberg_tuya_ipc_p2p` into Home Assistant's `/config/custom_components/` directory (replace the existing folder after making a backup), then restart Home Assistant.
+
 After installing and restarting:
 
 1. In the Tuya app, open **Me → Settings → Account and Security → User Code** and copy the User Code.
