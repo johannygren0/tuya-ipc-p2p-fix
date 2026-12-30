@@ -49,23 +49,17 @@ class TuyaQrCloudCamera(Camera):
         SDK also supports.
         """
         device_id = self._camera["device_id"]
-        for protocol in ("hls", "flv", "rtmp"):
-            try:
-                return await self.hass.async_add_executor_job(
-                    self._client.allocate_stream, device_id, protocol
-                )
-            except Exception as err:
-                LOGGER.warning(
-                    "Tuya %s stream allocation failed for %s: %s",
-                    protocol.upper(),
-                    device_id,
-                    err,
-                )
-        LOGGER.error(
-            "Tuya could not allocate an HLS, FLV, or RTMP stream for %s",
-            device_id,
-        )
-        return None
+        try:
+            return await self.hass.async_add_executor_job(
+                self._client.allocate_compatible_stream, device_id
+            )
+        except Exception as err:
+            LOGGER.error(
+                "Tuya could not allocate a compatible stream for %s: %s",
+                device_id,
+                err,
+            )
+            return None
 
     async def async_camera_image(
         self,
