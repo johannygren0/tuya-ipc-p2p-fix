@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Tuya QR login",
-        "description": "Enter the User Code from the Tuya app. Home Assistant will show a QR code to approve access to your Tuya account. Tuya response: {code} — {msg}",
+        "description": "Enter the User Code from the Tuya app. Home Assistant will show a QR code to approve access to your Tuya account.",
         "data": {
           "user_code": "Tuya User Code"
         }
@@ -18,7 +18,7 @@
       },
       "scan": {
         "title": "Approve in Tuya app",
-        "description": "Open the Tuya app and scan this QR code to authorize Home Assistant. Tuya response: {code} — {msg}",
+        "description": "Open the Tuya app and scan this QR code to authorize Home Assistant.",
         "data": {}
       }
     },
@@ -33,7 +33,7 @@
       "login_rejected": "Tuya rejected the login request, but the response does not prove the password is wrong. Check the account type and app linkage.",
       "qr_request_failed": "Tuya could not create a QR login request.",
       "qr_not_approved": "The QR login was not approved yet. Scan the refreshed QR code.",
-      "qr_login_failed": "Tuya QR authentication failed."
+      "qr_login_failed": "Tuya QR authentication failed. Try again."
     },
     "abort": {
       "already_configured": "This account is already configured.",
