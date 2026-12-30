@@ -54,8 +54,19 @@ async def async_setup_entry(
 ) -> bool:
     """Set up Tuya IPC P2P from a config entry."""
     if entry.data.get("auth_type") == "qr":
+        def _persist_token(token_info: dict) -> None:
+            """Persist rotated refresh tokens from the SDK worker thread."""
+            hass.add_job(
+                hass.config_entries.async_update_entry,
+                entry,
+                data={**entry.data, "token_info": token_info},
+            )
+
         client = await hass.async_add_executor_job(
-            TuyaCloudStreamClient, entry.data["user_code"], entry.data["token_info"]
+            TuyaCloudStreamClient,
+            entry.data["user_code"],
+            entry.data["token_info"],
+            _persist_token,
         )
         entry.runtime_data = TuyaQrRuntimeData(client=client)
         entry.async_on_unload(
