@@ -53,6 +53,7 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
         """Collect the account, then discover the cameras it can stream."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = {**user_input, "country_code": "46", "region": "eu"}
             errors = await self._async_validate(user_input, discover=True)
             if not errors:
                 await self.async_set_unique_id(slugify(user_input["email"]))
@@ -109,6 +110,7 @@ class TuyaIpcP2pFlowHandler(ConfigFlow, domain=DOMAIN):
         """Show the account form and update the entry once the account works."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = {**user_input, "country_code": "46", "region": "eu"}
             errors = await self._async_validate(user_input, discover=discover)
             if not errors:
                 await self.async_set_unique_id(slugify(user_input["email"]))
