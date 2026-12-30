@@ -6,6 +6,7 @@ Home Assistant's executor so requests never block the event loop.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from tuya_sharing import LoginControl, Manager, SharingTokenListener
@@ -17,12 +18,19 @@ TUYA_SCHEMA = "haauthorize"
 class TuyaTokenListener(SharingTokenListener):
     """Keep refreshed tokens available for persistence by the integration."""
 
-    def __init__(self, token_info: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        token_info: dict[str, Any],
+        on_update: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
         self.token_info = token_info
+        self._on_update = on_update
 
     def update_token(self, token_info: dict[str, Any]) -> None:
-        """Replace the stored token payload after a refresh."""
+        """Replace and persist the token payload after a refresh."""
         self.token_info.update(token_info)
+        if self._on_update is not None:
+            self._on_update(dict(self.token_info))
 
 
 class TuyaQrLogin:
@@ -87,9 +95,10 @@ class TuyaCloudStreamClient:
         self,
         user_code: str,
         token_info: dict[str, Any],
+        token_updated: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         self.token_info = token_info
-        self._token_listener = TuyaTokenListener(self.token_info)
+        self._token_listener = TuyaTokenListener(self.token_info, token_updated)
         self._manager = Manager(
             TUYA_CLIENT_ID,
             user_code,
